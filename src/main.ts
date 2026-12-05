@@ -5,7 +5,7 @@ import '@fontsource/baloo-2/latin-700.css';
 import '@fontsource/baloo-2/latin-ext-500.css';
 import '@fontsource/baloo-2/latin-ext-700.css';
 import { registerSW } from 'virtual:pwa-register';
-import { GAME_WIDTH, CSS } from './theme';
+import { GAME_WIDTH } from './theme';
 import { ads } from './services/ads';
 import { getLang } from './services/i18n';
 import { BootScene } from './scenes/BootScene';
@@ -33,12 +33,13 @@ async function start(): Promise<void> {
   ]).catch(() => undefined);
   await ads.init();
 
-  new Phaser.Game({
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     width: GAME_WIDTH,
     height: gameHeight(),
-    backgroundColor: CSS.paper,
+    // Saydam: bölüm ekranında altta three.js mutfağı görünür; diğer ekranlarda sayfa zemini (kâğıt rengi).
+    transparent: true,
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -47,6 +48,8 @@ async function start(): Promise<void> {
     render: { antialias: true },
     scene: [BootScene, MenuScene, IntroScene, LevelScene],
   });
+  // Geliştirmede test/hata ayıklama için erişim
+  if (import.meta.env.DEV) (window as unknown as { __game: Phaser.Game }).__game = game;
 }
 
 void start();

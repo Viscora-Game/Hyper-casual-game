@@ -37,8 +37,11 @@ src/
   services/        ads (kapalı), save, i18n, feedback (ses/titreşim)
   data/            hayat evresi → ev → bölüm veri modeli
   locales/         tr.json, en.json
-  assets/svg/      oyun görselleri
+  three/           3D katman: Stage3D (Phaser'ın altındaki tuval), mutfak, model yükleme
+  assets/svg/      menü görselleri
+public/assets/     3D modeller (Kenney, CC0) ve eşya ikonları
 public/icons/      PWA ikonları
+tools/render/      eşya ikonlarını 3D modellerden üreten geliştirme aracı
 scripts/           yardımcı betikler
 ```
 
@@ -49,8 +52,18 @@ TWA aşamasında sağlayıcı kapalıdır: interstitial gösterilmez, rewarded b
 Native aşamada sadece yeni bir `AdMobProvider` eklenir; sıklık kuralları
 (ilk 3 bölümde reklam yok, 3 bölümde bir, en az 90 sn arayla) hazırdır.
 
+## Görsel yön
+
+Bölüm ekranları gerçek zamanlı 3D (three.js): eşyalar dolu bir oda sahnesinde,
+perspektifli bir dolaba yerleştirilir. Arayüz (düğmeler, yazılar, paneller) Phaser ile
+saydam tuvalde, 3D sahnenin üstünde çizilir.
+
+## Varlık lisansları
+
+- 3D modeller: [Kenney](https://kenney.nl) Food Kit ve Furniture Pack — CC0 (kamu malı).
+  Lisans metinleri `public/assets/models/*/License.txt` içinde.
+
 ## Tasarım kuralları
 
-- Yalnızca `theme.ts` paletindeki renkler; gradyan, parlama ve bulanıklık yok.
-- Her şeyde aynı kalın mürekkep konturu ve düz "kâğıt gölgesi".
+- Renkler `theme.ts` paletinden; 3D sahnede de aynı sıcak tonlar.
 - Dokunma alanları görselden büyük; tüm ana eylemler ekranın alt yarısında (başparmak bölgesi).

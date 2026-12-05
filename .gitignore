@@ -10,3 +10,6 @@ Thumbs.db
 *.keystore
 *.jks
 android/app/build/
+
+# Görsel üretim aracı için açılmış 3D model paketleri (kaynak: Kenney, CC0)
+tools/models/

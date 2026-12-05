@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
+import { renderSavePlugin } from './tools/render/savePlugin';
 
 export default defineConfig({
   base: './',
@@ -14,6 +15,7 @@ export default defineConfig({
     assetsInlineLimit: (file: string) => (file.endsWith('.svg') ? false : undefined),
   },
   plugins: [
+    renderSavePlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon.svg'],
@@ -36,7 +38,7 @@ export default defineConfig({
       },
       workbox: {
         // .woff yedekleri önbelleğe alınmaz; tüm hedef tarayıcılar woff2 destekler.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,mp3,ogg}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,mp3,ogg,glb,obj,mtl}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
