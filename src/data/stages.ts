@@ -63,7 +63,7 @@ export const CHILDHOOD: LifeStageDef = {
         },
         // Yeni eşyalar: meyveler, sütlü tatlılar
         fridgeLevel('c1_fridge_4', { drinks: 4, dairy: 4, produce: 4 }, 4, [
-          'milk', 'cola', 'juice', 'water', 'cheese', 'pudding', 'yogurt', 'cream',
+          'milk', 'cola', 'juice', 'water', 'cheese', 'pudding', 'yogurt', 'yogurt',
           'banana', 'orange', 'pear', 'grapes',
         ]),
         // Hazır yemek ve et rafları birlikte
@@ -72,25 +72,25 @@ export const CHILDHOOD: LifeStageDef = {
         ]),
         // Tüm bölgeler, her yerde biraz boşluk
         fridgeLevel('c1_fridge_6', { drinks: 4, dairy: 4, ready: 4, meat: 4, produce: 4 }, 6, [
-          'cola', 'water', 'juice', 'milk', 'yogurt', 'pudding', 'cream', 'pie', 'soup',
-          'ham', 'sausage', 'broccoli', 'onion', 'carrot', 'tomato',
+          'cola', 'water', 'juice', 'milk', 'yogurt', 'pudding', 'yogurt', 'pie', 'soup',
+          'ham', 'sausage', 'broccoli', 'strawberry', 'carrot', 'tomato',
         ]),
         // Büyük eşyalar: raflar tam dolar, sıralama önemli
         fridgeLevel('c1_fridge_7', { drinks: 3, dairy: 4, ready: 4, meat: 4, produce: 4 }, 7, [
           'milk', 'juice', 'cola', 'eggs', 'cheese', 'pudding', 'pizza', 'cake',
-          'fish', 'ribs', 'corn', 'eggplant', 'pepper', 'apple',
+          'fish', 'ham', 'corn', 'eggplant', 'pepper', 'apple',
         ]),
         // Kapak rafı ikili: 6 içecek
         fridgeLevel('c1_fridge_8', { drinks: 6, dairy: 4, ready: 4, produce: 4 }, 8, [
-          'milk', 'juice', 'water', 'cola', 'milk', 'water', 'cheese', 'yogurt', 'cream', 'pudding',
+          'milk', 'juice', 'water', 'cola', 'milk', 'water', 'cheese', 'yogurt', 'yogurt', 'pudding',
           'sandwich', 'soup', 'salad', 'sandwich', 'banana', 'grapes', 'orange', 'pear',
         ]),
         fridgeLevel('c1_fridge_9', { drinks: 5, dairy: 4, ready: 4, meat: 4, produce: 4 }, 9, [
           'juice', 'cola', 'milk', 'water', 'juice', 'eggs', 'yogurt', 'yogurt', 'pie', 'soup', 'salad',
-          'ribs', 'sausage', 'steak', 'corn', 'onion', 'pepper', 'broccoli',
+          'ham', 'sausage', 'steak', 'corn', 'strawberry', 'pepper', 'broccoli',
         ]),
         fridgeLevel('c1_fridge_10', { drinks: 6, dairy: 4, ready: 4, meat: 4, produce: 4 }, 10, [
-          'milk', 'milk', 'juice', 'cola', 'water', 'cola', 'eggs', 'cheese', 'cream', 'pot', 'pizza',
+          'milk', 'milk', 'juice', 'cola', 'water', 'cola', 'eggs', 'cheese', 'yogurt', 'pot', 'pizza',
           'fish', 'ham', 'lettuce', 'carrot', 'tomato', 'eggplant',
         ]),
         fridgeLevel('c1_fridge_11', { drinks: 6, dairy: 4, ready: 4, meat: 4, produce: 4 }, 11, [
@@ -99,8 +99,8 @@ export const CHILDHOOD: LifeStageDef = {
         ]),
         // İlk evin son bölümü: buzdolabı tıka basa dolu
         fridgeLevel('c1_fridge_12', { drinks: 6, dairy: 4, ready: 4, meat: 4, produce: 4 }, 12, [
-          'water', 'water', 'juice', 'milk', 'cola', 'cola', 'eggs', 'cream', 'cheese', 'pie', 'soup',
-          'sandwich', 'ribs', 'sausage', 'steak', 'grapes', 'corn', 'broccoli', 'onion',
+          'water', 'water', 'juice', 'milk', 'cola', 'cola', 'eggs', 'yogurt', 'cheese', 'pie', 'soup',
+          'sandwich', 'ham', 'sausage', 'steak', 'grapes', 'corn', 'broccoli', 'strawberry',
         ]),
       ],
     },

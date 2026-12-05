@@ -310,6 +310,16 @@ export class Kitchen {
     }
   }
 
+  /** Bölümde kullanılmayan (kapasitesi 0) rafın tam dolu düzenindeki yeri: süs eşyaları için. */
+  decorBase(zone: ZoneId, start: number, width: number): THREE.Vector3 {
+    if (zone === 'drinks') {
+      const y = DOOR_BIN_Y[start] - 0.18 - 0.06;
+      return this.door.localToWorld(new THREE.Vector3(DOOR_W / 2, y, 0.17));
+    }
+    const x0 = FX - (3 * CELL) / 2;
+    return new THREE.Vector3(x0 + (start + (width - 1) / 2) * CELL, ROW_BASE[zone], ROW_Z);
+  }
+
   /** Eşyanın tabanının ortası (dünya). width hücre sayısıdır. */
   slotBase(zone: ZoneId, start: number, width: number): THREE.Vector3 {
     if (zone === 'drinks') {

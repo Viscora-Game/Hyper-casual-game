@@ -28,6 +28,15 @@ interface ItemObj {
 }
 
 /** Bölge etiketlerinde gösterilen "doğru eşya" ipucu. */
+/** Bölümde kullanılmayan rafları dolduran süs eşyaları (raf genişliği 4 hücre, kapak 3 bölme). */
+const DECOR: Record<ZoneId, ItemId[]> = {
+  drinks: ['milk', 'juice', 'cola'],
+  dairy: ['cheese', 'eggs', 'yogurt'],
+  ready: ['pot', 'salad', 'sandwich'],
+  meat: ['chicken', 'sausage', 'steak'],
+  produce: ['apple', 'carrot', 'tomato', 'lettuce'],
+};
+
 const ZONE_ICON: Record<ZoneId, ItemId> = {
   drinks: 'milk',
   dairy: 'cheese',
@@ -71,6 +80,8 @@ export class LevelScene extends Phaser.Scene {
   private finished = false;
   private badges = new Map<ZoneId, ZoneBadge>();
   private dragging?: { item: ItemObj; from: Placement | null; target: Placement | null };
+  /** Sürüklenen eşyanın adı (eşyanın üstünde küçük etiket). */
+  private nameTag?: Phaser.GameObjects.Container;
 
   constructor() {
     super('Level');
@@ -132,12 +143,15 @@ export class LevelScene extends Phaser.Scene {
   }
 
   private async loadLevel(capacity: Partial<Record<ZoneId, number>>, ids: ItemId[]): Promise<void> {
-    await Promise.all([kitchen!.build(), preloadItems(ids)]);
+    const decor = ZONE_ORDER.filter((z) => !capacity[z]).flatMap((z) => DECOR[z]);
+    await Promise.all([kitchen!.build(), preloadItems([...ids, ...decor])]);
     void preloadCharacters(['mom', 'dad']);
     if (!this.sys.isActive()) return;
 
     this.board = new SortingBoard(capacity);
     kitchen!.setCapacity(this.board);
+    await this.fillUnusedShelves();
+    if (!this.sys.isActive()) return;
 
     for (const [uid, id] of ids.entries()) {
       const def = ITEMS[id];
@@ -162,6 +176,25 @@ export class LevelScene extends Phaser.Scene {
     this.setupInput();
 
     if (this.levelIndex === 0) this.time.delayedCall(700, () => this.showHand());
+  }
+
+  /**
+   * Bu bölümde kullanılmayan raflar boş durmasın: o rafa ait eşyalarla dolu gelir.
+   * Bunlar yalnızca süstür; dokunulamaz, sayılmaz.
+   */
+  private async fillUnusedShelves(): Promise<void> {
+    for (const zone of ZONE_ORDER) {
+      if (this.board.capacity(zone) > 0) continue;
+      let start = 0;
+      for (const id of DECOR[zone]) {
+        const w = ITEMS[id].width;
+        const m = await makeItem(id, w);
+        m.position.copy(kitchen!.decorBase(zone, start, w));
+        m.rotation.y = kitchen!.slotRotation(zone);
+        this.group.add(m);
+        start += zone === 'drinks' ? 1 : w;
+      }
+    }
   }
 
   /** Her açık bölgenin yanında renkli rozet: içine ne gireceğini gösteren ikon + rafa bakan ok. */
@@ -197,6 +230,7 @@ export class LevelScene extends Phaser.Scene {
       this.tweens.killTweensOf([item.mesh.position, item.mesh.scale, item.mesh.rotation]);
       this.tweens.add({ targets: item.mesh.scale, x: 1.08, y: 1.08, z: 1.08, duration: 90 });
       this.dragging = { item, from, target: null };
+      this.showNameTag(item);
       this.moveDragged(p.x, p.y, true);
       feedback.haptic(8);
     });
@@ -209,6 +243,7 @@ export class LevelScene extends Phaser.Scene {
       const d = this.dragging;
       if (!d || this.finished) return;
       this.dragging = undefined;
+      this.hideNameTag();
       kitchen!.showHighlight(null, 1);
       if (d.target) {
         this.placeItem(d.item, d.target);
@@ -259,9 +294,40 @@ export class LevelScene extends Phaser.Scene {
       d.item.mesh.position.copy(p);
     }
     d.item.mesh.rotation.y = 0;
+    this.placeNameTag(d.item, p);
     d.target = this.findDrop(px, py - LIFT, d.item.width);
     kitchen!.showHighlight(d.target, d.item.width);
     for (const [z, b] of this.badges) b.setFocus(z === d.target?.zone);
+  }
+
+  private showNameTag(item: ItemObj): void {
+    this.nameTag?.destroy();
+    const label = this.add.text(0, -2, t(`items.${item.id}`), { ...TEXT.body, fontSize: '50px', fontStyle: '700' }).setOrigin(0.5);
+    const w = label.width + 56;
+    const h = 90;
+    const g = this.add.graphics();
+    g.fillStyle(COLOR.ink, 0.2).fillRoundedRect(-w / 2, -h / 2 + 6, w, h, h / 2);
+    g.fillStyle(COLOR.card, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    // Alttaki küçük üçgen: etiketin hangi eşyaya ait olduğunu gösterir
+    g.fillTriangle(-14, h / 2 - 2, 14, h / 2 - 2, 0, h / 2 + 14);
+    this.nameTag = this.add.container(0, 0, [g, label]).setDepth(40).setScale(0.6).setAlpha(0);
+    this.tweens.add({ targets: this.nameTag, scale: 1, alpha: 1, duration: 140, ease: 'Back.easeOut' });
+  }
+
+  /** Etiketi eşyanın tepesine yerleştirir; ekran kenarından taşmasın. */
+  private placeNameTag(item: ItemObj, at: THREE.Vector3): void {
+    const tag = this.nameTag;
+    if (!tag) return;
+    const top = this.stage.toScreen(at.clone().add(new THREE.Vector3(0, item.height + 0.04, 0)));
+    const half = (tag.getBounds().width || 200) / 2;
+    tag.setPosition(Phaser.Math.Clamp(top.x, half + 16, this.scale.width - half - 16), top.y - 56);
+  }
+
+  private hideNameTag(): void {
+    const tag = this.nameTag;
+    this.nameTag = undefined;
+    if (!tag) return;
+    this.tweens.add({ targets: tag, alpha: 0, scale: 0.8, duration: 120, onComplete: () => tag.destroy() });
   }
 
   /** Bırakma noktasına (ekran) en yakın uygun yer; yoksa null. */

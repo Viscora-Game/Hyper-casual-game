@@ -25,7 +25,6 @@ export const ITEMS = {
   yogurt: def('dairy'),
   eggs: def('dairy', 2),
   pudding: def('dairy'),
-  cream: def('dairy'),
   // Hazır yemek (orta raf)
   pot: def('ready', 2),
   cake: def('ready', 2),
@@ -38,7 +37,6 @@ export const ITEMS = {
   chicken: def('meat', 2),
   fish: def('meat', 2),
   ham: def('meat', 2),
-  ribs: def('meat', 2),
   sausage: def('meat'),
   steak: def('meat'),
   // Meyve-sebze (sebzelik)
@@ -51,7 +49,7 @@ export const ITEMS = {
   pear: def('produce'),
   grapes: def('produce'),
   broccoli: def('produce'),
-  onion: def('produce'),
+  strawberry: def('produce'),
   eggplant: def('produce'),
   pepper: def('produce'),
   corn: def('produce'),

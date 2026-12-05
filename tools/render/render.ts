@@ -48,6 +48,13 @@ const JOBS: Job[] = ALL_ITEM_IDS.filter((id) => !ONLY || ONLY.includes(id)).map(
   elevation: 28,
 }));
 
+// Aday modelleri denemek için: ?models=glass,soda → public/assets/tmp/ altına (git'e girmez).
+const TRY = new URLSearchParams(location.search).get('models')?.split(',');
+if (TRY) {
+  JOBS.length = 0;
+  for (const m of TRY) JOBS.push({ name: `tmp/${m}`, parts: [{ model: `food/${m}.glb` }], aspect: 1, size: 256, padding: 0.03, elevation: 28 });
+}
+
 const statusEl = document.getElementById('status')!;
 const grid = document.getElementById('grid')!;
 
