@@ -54,7 +54,7 @@ const TRAY_GAP = 0.05;
 const PARENTS_Z = 0.45;
 /** Sonuç anında kameranın alçalma miktarı (m). */
 const RESULT_CAM_DROP = 0.36;
-/** Koli kameraya yakın: eşyalar orada biraz küçük durur ki buzdolabındakilerle aynı boyda algılansın. */
+/** Tezgâh kameraya yakın: eşyalar orada biraz küçük durur ki buzdolabındakilerle aynı boyda algılansın. */
 const TRAY_SCALE = 0.78;
 
 /** Mutfak sahnesi bir kez kurulur, bölümler arasında yeniden kullanılır. */
@@ -373,9 +373,9 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
-  // ---------------------------------------------------------------- koli (tepsi)
+  // ---------------------------------------------------------------- tezgâh (bekleyen eşyalar)
 
-  /** Yerleşmemiş eşyaları sırayla koliye dizer; sığmayanlar sırada bekler. */
+  /** Yerleşmemiş eşyaları sırayla tezgâha dizer; sığmayanlar sırada bekler. */
   private layoutTray(animate: boolean): void {
     const waiting = this.items.filter((i) => !i.placed);
     const shown: ItemObj[] = [];

@@ -1,6 +1,6 @@
 /**
  * Mutfak sahnesi: oda (duvar kâğıdı, perde, zemin), derin hazneli buzdolabı,
- * önde tezgâh ve üstünde taşınma kolisi. Bölge/hücre konumları buradan gelir.
+ * önde tezgâh; eşyalar tezgâhın üstünde bekler. Bölge/hücre konumları buradan gelir.
  * Birim: metre. Bir hücre = CELL (0.3 m); buzdolabı iç genişliği 4 hücre.
  */
 import * as THREE from 'three';
@@ -28,8 +28,8 @@ const DOOR_PAIR_DX = 0.105;
 export const DOOR_PAIR_SCALE = 0.78;
 
 export const COUNTER = { z: 1.85, top: 0.5 };
-/** Koli tabanı (eşyaların durduğu yüzey) ve iç genişliği. */
-export const BOX = { x: 0, z: COUNTER.z + 0.08, floor: COUNTER.top + 0.03, innerW: 1.3 };
+/** Eşyaların beklediği yer: tezgâhın üstü (alışverişten gelmiş gibi) ve kullanılabilir genişlik. */
+export const BOX = { x: 0, z: COUNTER.z + 0.08, floor: COUNTER.top, innerW: 1.36 };
 
 const ROW_BASE: Record<Exclude<ZoneId, 'drinks'>, number> = {
   dairy: SHELF_Y[2] + SHELF_TOP,
@@ -64,69 +64,6 @@ function rnd(i: number): number {
 function grain(c: CanvasRenderingContext2D, w: number, h: number, color: string, gap: number, seed: number): void {
   c.fillStyle = color;
   for (let y = 0; y < h; y += gap) c.fillRect(0, y + rnd(y + seed) * gap, w, 1 + rnd(y + seed + 1) * 1.5);
-}
-
-/** Kraft karton: zemin rengi, benekler, oluk çizgileri ve aşınmış kenarlar. */
-function kraft(c: CanvasRenderingContext2D, w: number, h: number, base: string): void {
-  c.fillStyle = base;
-  c.fillRect(0, 0, w, h);
-  // Oluklu mukavvanın hafif dikey çizgileri
-  for (let x = 0; x < w; x += 14) {
-    c.fillStyle = 'rgba(90,55,25,0.06)';
-    c.fillRect(x, 0, 5, h);
-  }
-  // Lif benekleri
-  for (let i = 0; i < (w * h) / 700; i++) {
-    c.fillStyle = rnd(i) > 0.5 ? 'rgba(80,45,15,0.18)' : 'rgba(255,235,200,0.2)';
-    c.fillRect(rnd(i + 1) * w, rnd(i + 2) * h, 1 + rnd(i + 3) * 2, 1 + rnd(i + 4) * 2);
-  }
-  // Kenar aşınması
-  const e = c.createLinearGradient(0, 0, 0, h);
-  e.addColorStop(0, 'rgba(70,40,15,0.22)');
-  e.addColorStop(0.12, 'rgba(0,0,0,0)');
-  e.addColorStop(0.88, 'rgba(0,0,0,0)');
-  e.addColorStop(1, 'rgba(70,40,15,0.22)');
-  c.fillStyle = e;
-  c.fillRect(0, 0, w, h);
-}
-
-/** Koli yüzü dokusu; print=true ise taşıma işaretleri (yukarı oklar, "kırılır" bardağı) basılı. */
-function kraftTex(w: number, h: number, print: boolean): THREE.Texture {
-  return canvasTex(w, h, (c) => {
-    kraft(c, w, h, '#C99A62');
-    if (!print) return;
-    const ink = 'rgba(45,40,40,0.72)';
-    c.strokeStyle = ink;
-    c.fillStyle = ink;
-    c.lineWidth = h * 0.06;
-    c.lineCap = 'round';
-    c.lineJoin = 'round';
-    const u = h * 0.5; // işaret boyu
-    // Sol: iki yukarı ok (bu taraf yukarı)
-    for (const k of [0, 1]) {
-      const x = w * 0.1 + k * u * 0.7;
-      c.beginPath();
-      c.moveTo(x, h * 0.78);
-      c.lineTo(x, h * 0.3);
-      c.moveTo(x - u * 0.22, h * 0.48);
-      c.lineTo(x, h * 0.26);
-      c.lineTo(x + u * 0.22, h * 0.48);
-      c.stroke();
-    }
-    // Sağ: kırılır bardak işareti
-    const gx = w * 0.88;
-    c.beginPath();
-    c.moveTo(gx - u * 0.28, h * 0.24);
-    c.lineTo(gx + u * 0.28, h * 0.24);
-    c.lineTo(gx + u * 0.16, h * 0.52);
-    c.lineTo(gx - u * 0.16, h * 0.52);
-    c.closePath();
-    c.moveTo(gx, h * 0.52);
-    c.lineTo(gx, h * 0.74);
-    c.moveTo(gx - u * 0.18, h * 0.76);
-    c.lineTo(gx + u * 0.18, h * 0.76);
-    c.stroke();
-  });
 }
 
 export class Kitchen {
@@ -390,51 +327,6 @@ export class Kitchen {
       this.rbox(0.2, 0.03, 0.035, 0.014, brass, x, 0.42, z + 0.43);
     }
 
-    // Taşınma kolisi: oluklu mukavva dokusu, kenarlarda aşınma, iç tabanda yumuşak gölge
-    const W = BOX.innerW + 0.06;
-    const D = 0.5;
-    const Hh = 0.12;
-    const y0 = COUNTER.top;
-    const side = (w: number, h: number, print: boolean) =>
-      mat(0xffffff, { map: kraftTex(Math.round(256 * Math.min(8, w / h)), 256, print), roughness: 0.92 });
-    const floorTex = canvasTex(1024, 384, (c) => {
-      kraft(c, 1024, 384, '#B68550');
-      // Kenarlara doğru koyulaşan iç gölge: eşyalar tabana "otursun"
-      const v = c.createRadialGradient(512, 192, 120, 512, 192, 620);
-      v.addColorStop(0, 'rgba(0,0,0,0)');
-      v.addColorStop(1, 'rgba(60,30,10,0.38)');
-      c.fillStyle = v;
-      c.fillRect(0, 0, 1024, 384);
-    });
-    this.rbox(W, 0.03, D, 0.01, mat(0xffffff, { map: floorTex, roughness: 0.95 }), BOX.x, y0 + 0.015, BOX.z);
-    this.rbox(W, Hh, 0.03, 0.01, side(W, Hh, false), BOX.x, y0 + Hh / 2, BOX.z - D / 2);
-    this.rbox(W, Hh * 0.7, 0.03, 0.01, side(W, Hh * 0.7, true), BOX.x, y0 + Hh * 0.35, BOX.z + D / 2);
-    this.rbox(0.03, Hh, D, 0.01, side(D, Hh, false), BOX.x - W / 2, y0 + Hh / 2, BOX.z);
-    this.rbox(0.03, Hh, D, 0.01, side(D, Hh, false), BOX.x + W / 2, y0 + Hh / 2, BOX.z);
-    // Yan kapaklar dışa açık (arkadaki buzdolabını kapatmasın); katlanma çizgisi koyu
-    const flapTex = canvasTex(256, 512, (c) => {
-      kraft(c, 256, 512, '#C99A62');
-      c.fillStyle = 'rgba(90,55,25,0.35)';
-      c.fillRect(0, 0, 10, 512);
-    });
-    for (const s of [-1, 1]) {
-      const flap = this.rbox(0.16, 0.02, D, 0.008, mat(0xffffff, { map: flapTex, roughness: 0.92 }), BOX.x + s * (W / 2 + 0.07), y0 + Hh + 0.03, BOX.z);
-      flap.rotation.z = s * -0.5;
-    }
-    // Koli bandı: hafif parlak, yarı saydam, ince çizgili
-    const tapeTex = canvasTex(64, 256, (c) => {
-      c.fillStyle = '#E9D7AE';
-      c.fillRect(0, 0, 64, 256);
-      for (let y = 0; y < 256; y += 6) {
-        c.fillStyle = 'rgba(255,255,255,0.18)';
-        c.fillRect(0, y, 64, 2);
-      }
-      c.fillStyle = 'rgba(150,110,60,0.25)';
-      c.fillRect(0, 0, 4, 256);
-      c.fillRect(60, 0, 4, 256);
-    });
-    const tape = mat(0xffffff, { map: tapeTex, roughness: 0.25, transparent: true, opacity: 0.92 });
-    this.rbox(0.14, Hh * 0.7 + 0.004, 0.034, 0.005, tape, BOX.x, y0 + Hh * 0.35, BOX.z + D / 2);
   }
 
   // ---------------------------------------------------------------- bölgeler
