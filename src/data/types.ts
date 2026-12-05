@@ -2,6 +2,8 @@
  * Oyunun içerik modeli: Hayat evresi → Ev → Bölüm.
  * Yeni evre ya da ev eklemek yalnızca veri eklemektir; kod değişmez.
  */
+import type { ZoneId } from '../mechanics/sorting/board';
+import type { ItemId } from '../art/items';
 
 /** Bölümün oynanış mekaniği. */
 export type Mechanic =
@@ -20,12 +22,18 @@ export type StorageKind =
   | 'moving_box'
   | 'suitcase';
 
+/** Buzdolabı (sorting) bölümü: bölge kapasiteleri + tepsiye gelen eşyalar (sırasıyla). */
+export interface FridgeLevelData {
+  capacity: Partial<Record<ZoneId, number>>;
+  items: ItemId[];
+}
+
 export interface LevelDef {
   id: string;
   mechanic: Mechanic;
   storage: StorageKind;
-  /** Mekaniğe özel bölüm verisi (grid, eşyalar, kurallar). Bir sonraki adımda tanımlanacak. */
-  data?: unknown;
+  /** Mekaniğe özel bölüm verisi. Diğer mekanikler eklendikçe buraya yeni alanlar gelir. */
+  fridge?: FridgeLevelData;
 }
 
 export interface HouseDef {

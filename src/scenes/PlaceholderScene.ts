@@ -40,12 +40,3 @@ export class IntroScene extends PlaceholderScene {
   }
 }
 
-export class LevelScene extends PlaceholderScene {
-  protected messageKey = 'placeholder.level';
-  constructor() {
-    super('Level');
-  }
-  protected onContinue(): void {
-    goTo(this, 'Menu');
-  }
-}

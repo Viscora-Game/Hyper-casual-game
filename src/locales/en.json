@@ -23,7 +23,32 @@
     "soon": "Coming soon"
   },
   "placeholder": {
-    "intro": "The intro story goes here",
-    "level": "First level: the fridge"
+    "intro": "The intro story goes here"
+  },
+  "storage": {
+    "fridge": "Fridge"
+  },
+  "level": {
+    "label": "Level {n}",
+    "hint": "Drag each item to the right shelf",
+    "itemsLeft": "{n} items left",
+    "done": "Done",
+    "allDone": "Everything in this house is unpacked!",
+    "moreSoon": "New homes are coming soon.",
+    "toMenu": "Back to menu"
+  },
+  "result": {
+    "home": "Mom and Dad are home!",
+    "great": "Wow, everything is right where it belongs!",
+    "good": "Nice job! Just a few things in the wrong spot.",
+    "hmm": "Hmm… the fridge got a little mixed up.",
+    "next": "Next",
+    "retry": "Try again"
+  },
+  "stages": {
+    "childhood": "Childhood"
+  },
+  "houses": {
+    "first_flat": "First flat"
   }
 }

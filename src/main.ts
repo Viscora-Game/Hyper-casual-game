@@ -10,7 +10,8 @@ import { ads } from './services/ads';
 import { getLang } from './services/i18n';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
-import { IntroScene, LevelScene } from './scenes/PlaceholderScene';
+import { IntroScene } from './scenes/PlaceholderScene';
+import { LevelScene } from './scenes/LevelScene';
 
 registerSW({ immediate: true });
 

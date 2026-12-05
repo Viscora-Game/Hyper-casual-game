@@ -13,6 +13,8 @@ export const COLOR = {
   mustard: 0xe0a93b, // vurgu, yıldız
   navy: 0x2d3a4a, // derin vurgu
   inkSoft: 0x8a7462, // ikincil metin
+  leaf: 0xa9b86a, // açık yeşil (marul, yaprak)
+  skin: 0xebc29c, // karakter teni
 } as const;
 
 /** Phaser Text için CSS renk dizileri. */

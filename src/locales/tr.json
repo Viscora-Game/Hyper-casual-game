@@ -23,7 +23,32 @@
     "soon": "Yakında"
   },
   "placeholder": {
-    "intro": "Giriş hikâyesi burada olacak",
-    "level": "İlk bölüm: buzdolabı"
+    "intro": "Giriş hikâyesi burada olacak"
+  },
+  "storage": {
+    "fridge": "Buzdolabı"
+  },
+  "level": {
+    "label": "Bölüm {n}",
+    "hint": "Her eşyayı doğru rafa sürükle",
+    "itemsLeft": "{n} eşya kaldı",
+    "done": "Bitti",
+    "allDone": "Bu evdeki her şey yerleşti!",
+    "moreSoon": "Yeni evler çok yakında.",
+    "toMenu": "Menüye dön"
+  },
+  "result": {
+    "home": "Annen ve baban eve geldi!",
+    "great": "Vay canına, her şey yerli yerinde!",
+    "good": "Güzel olmuş! Sadece birkaç şey yanlış yerde.",
+    "hmm": "Hmm… buzdolabı biraz karışmış.",
+    "next": "Devam",
+    "retry": "Tekrar dene"
+  },
+  "stages": {
+    "childhood": "Çocukluk"
+  },
+  "houses": {
+    "first_flat": "İlk daire"
   }
 }
