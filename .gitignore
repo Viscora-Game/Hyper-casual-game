@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dev-dist/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+# Android / TWA build outputs (keystore must never be committed)
+*.keystore
+*.jks
+android/app/build/

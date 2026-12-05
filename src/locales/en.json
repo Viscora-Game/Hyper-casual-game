@@ -1,0 +1,29 @@
+{
+  "game": {
+    "title": "Moving Day",
+    "tagline": "We're moving again!"
+  },
+  "menu": {
+    "play": "Play",
+    "continue": "Continue",
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "music": "Music",
+    "sfx": "Sound effects",
+    "voice": "Voice",
+    "subtitles": "Subtitles",
+    "haptics": "Vibration",
+    "close": "Close"
+  },
+  "common": {
+    "back": "Back",
+    "soon": "Coming soon"
+  },
+  "placeholder": {
+    "intro": "The intro story goes here",
+    "level": "First level: the fridge"
+  }
+}

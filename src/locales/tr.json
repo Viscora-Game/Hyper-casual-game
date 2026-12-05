@@ -1,0 +1,29 @@
+{
+  "game": {
+    "title": "Taşınma Günü",
+    "tagline": "Yine taşınıyoruz!"
+  },
+  "menu": {
+    "play": "Oyna",
+    "continue": "Devam et",
+    "settings": "Ayarlar"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "language": "Dil",
+    "music": "Müzik",
+    "sfx": "Efektler",
+    "voice": "Seslendirme",
+    "subtitles": "Altyazı",
+    "haptics": "Titreşim",
+    "close": "Kapat"
+  },
+  "common": {
+    "back": "Geri",
+    "soon": "Yakında"
+  },
+  "placeholder": {
+    "intro": "Giriş hikâyesi burada olacak",
+    "level": "İlk bölüm: buzdolabı"
+  }
+}
