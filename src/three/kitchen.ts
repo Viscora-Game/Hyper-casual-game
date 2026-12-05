@@ -54,6 +54,81 @@ function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => 
   return t;
 }
 
+/** Tekrarlanabilir sözde rastgele (0–1): dokular her açılışta aynı görünsün. */
+function rnd(i: number): number {
+  const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** İnce yatay damar/çizgi gürültüsü. */
+function grain(c: CanvasRenderingContext2D, w: number, h: number, color: string, gap: number, seed: number): void {
+  c.fillStyle = color;
+  for (let y = 0; y < h; y += gap) c.fillRect(0, y + rnd(y + seed) * gap, w, 1 + rnd(y + seed + 1) * 1.5);
+}
+
+/** Kraft karton: zemin rengi, benekler, oluk çizgileri ve aşınmış kenarlar. */
+function kraft(c: CanvasRenderingContext2D, w: number, h: number, base: string): void {
+  c.fillStyle = base;
+  c.fillRect(0, 0, w, h);
+  // Oluklu mukavvanın hafif dikey çizgileri
+  for (let x = 0; x < w; x += 14) {
+    c.fillStyle = 'rgba(90,55,25,0.06)';
+    c.fillRect(x, 0, 5, h);
+  }
+  // Lif benekleri
+  for (let i = 0; i < (w * h) / 700; i++) {
+    c.fillStyle = rnd(i) > 0.5 ? 'rgba(80,45,15,0.18)' : 'rgba(255,235,200,0.2)';
+    c.fillRect(rnd(i + 1) * w, rnd(i + 2) * h, 1 + rnd(i + 3) * 2, 1 + rnd(i + 4) * 2);
+  }
+  // Kenar aşınması
+  const e = c.createLinearGradient(0, 0, 0, h);
+  e.addColorStop(0, 'rgba(70,40,15,0.22)');
+  e.addColorStop(0.12, 'rgba(0,0,0,0)');
+  e.addColorStop(0.88, 'rgba(0,0,0,0)');
+  e.addColorStop(1, 'rgba(70,40,15,0.22)');
+  c.fillStyle = e;
+  c.fillRect(0, 0, w, h);
+}
+
+/** Koli yüzü dokusu; print=true ise taşıma işaretleri (yukarı oklar, "kırılır" bardağı) basılı. */
+function kraftTex(w: number, h: number, print: boolean): THREE.Texture {
+  return canvasTex(w, h, (c) => {
+    kraft(c, w, h, '#C99A62');
+    if (!print) return;
+    const ink = 'rgba(45,40,40,0.72)';
+    c.strokeStyle = ink;
+    c.fillStyle = ink;
+    c.lineWidth = h * 0.06;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    const u = h * 0.5; // işaret boyu
+    // Sol: iki yukarı ok (bu taraf yukarı)
+    for (const k of [0, 1]) {
+      const x = w * 0.1 + k * u * 0.7;
+      c.beginPath();
+      c.moveTo(x, h * 0.78);
+      c.lineTo(x, h * 0.3);
+      c.moveTo(x - u * 0.22, h * 0.48);
+      c.lineTo(x, h * 0.26);
+      c.lineTo(x + u * 0.22, h * 0.48);
+      c.stroke();
+    }
+    // Sağ: kırılır bardak işareti
+    const gx = w * 0.88;
+    c.beginPath();
+    c.moveTo(gx - u * 0.28, h * 0.24);
+    c.lineTo(gx + u * 0.28, h * 0.24);
+    c.lineTo(gx + u * 0.16, h * 0.52);
+    c.lineTo(gx - u * 0.16, h * 0.52);
+    c.closePath();
+    c.moveTo(gx, h * 0.52);
+    c.lineTo(gx, h * 0.74);
+    c.moveTo(gx - u * 0.18, h * 0.76);
+    c.lineTo(gx + u * 0.18, h * 0.76);
+    c.stroke();
+  });
+}
+
 export class Kitchen {
   readonly root = new THREE.Group();
   private door = new THREE.Group();
@@ -263,31 +338,103 @@ export class Kitchen {
 
   private counter(): void {
     const { z, top } = COUNTER;
-    this.rbox(3.4, top - 0.06, 0.8, 0.03, mat(0xc8553d, { roughness: 0.55 }), 0, (top - 0.06) / 2, z);
-    this.rbox(3.5, 0.07, 0.88, 0.02, mat(0xd6a26e, { roughness: 0.5 }), 0, top - 0.03, z);
+    // Tezgâh: ahşap üst tabla, panelli dolap kapakları, pirinç kulplar
+    const cabFront = canvasTex(512, 256, (c) => {
+      c.fillStyle = '#D2654C';
+      c.fillRect(0, 0, 512, 256);
+      // Kapak paneli: içe gömük çerçeve (üstte gölge, altta ışık)
+      c.fillStyle = 'rgba(0,0,0,0.13)';
+      c.fillRect(46, 40, 420, 10);
+      c.fillRect(46, 40, 10, 176);
+      c.fillStyle = 'rgba(255,240,220,0.18)';
+      c.fillRect(46, 206, 420, 10);
+      c.fillRect(456, 40, 10, 176);
+      grain(c, 512, 256, 'rgba(120,40,20,0.06)', 7, 60);
+    });
+    const cabBody = canvasTex(256, 128, (c) => {
+      c.fillStyle = '#C8553D';
+      c.fillRect(0, 0, 256, 128);
+      grain(c, 256, 128, 'rgba(90,30,15,0.07)', 3, 40);
+    });
+    const wood = canvasTex(1024, 256, (c) => {
+      c.fillStyle = '#D6A26E';
+      c.fillRect(0, 0, 1024, 256);
+      // Ahşap damarı: uzun, hafif dalgalı çizgiler
+      for (let i = 0; i < 46; i++) {
+        const y = rnd(i) * 256;
+        c.strokeStyle = i % 3 ? 'rgba(140,85,45,0.16)' : 'rgba(255,235,200,0.22)';
+        c.lineWidth = 1 + rnd(i + 99) * 3;
+        c.beginPath();
+        c.moveTo(0, y);
+        for (let x = 0; x <= 1024; x += 64) c.lineTo(x, y + Math.sin(x / 140 + i) * 5);
+        c.stroke();
+      }
+      // Birkaç budak
+      for (let k = 0; k < 3; k++) {
+        const x = 150 + k * 330 + rnd(k + 7) * 80;
+        const y = 60 + rnd(k + 3) * 140;
+        for (let r = 4; r < 26; r += 5) {
+          c.strokeStyle = 'rgba(120,70,35,0.18)';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.ellipse(x, y, r * 2.2, r * 0.7, 0, 0, Math.PI * 2);
+          c.stroke();
+        }
+      }
+    });
+    this.rbox(3.4, top - 0.06, 0.8, 0.03, mat(0xffffff, { map: cabBody, roughness: 0.6 }), 0, (top - 0.06) / 2, z);
+    this.rbox(3.5, 0.07, 0.88, 0.02, mat(0xffffff, { map: wood, roughness: 0.45 }), 0, top - 0.03, z);
+    const brass = mat(0xe2b35c, { metalness: 0.55, roughness: 0.3 });
     for (const x of [-1.05, 0, 1.05]) {
-      this.rbox(0.98, 0.38, 0.02, 0.02, mat(0xd2654c), x, 0.26, z + 0.41);
-      this.rbox(0.18, 0.03, 0.03, 0.012, mat(0xf3e3c8, { metalness: 0.3, roughness: 0.3 }), x, 0.42, z + 0.43);
+      this.rbox(0.98, 0.38, 0.02, 0.02, mat(0xffffff, { map: cabFront, roughness: 0.55 }), x, 0.26, z + 0.41);
+      this.rbox(0.2, 0.03, 0.035, 0.014, brass, x, 0.42, z + 0.43);
     }
 
-    // Taşınma kolisi: alçak, kapakları dışa açık; eşyalar içinde bekler
-    const kraft = mat(0xc99a62, { roughness: 0.85 });
-    const kraftIn = mat(0xb68550, { roughness: 0.9 });
+    // Taşınma kolisi: oluklu mukavva dokusu, kenarlarda aşınma, iç tabanda yumuşak gölge
     const W = BOX.innerW + 0.06;
     const D = 0.5;
     const Hh = 0.12;
     const y0 = COUNTER.top;
-    this.rbox(W, 0.03, D, 0.01, kraftIn, BOX.x, y0 + 0.015, BOX.z);
-    this.rbox(W, Hh, 0.03, 0.01, kraft, BOX.x, y0 + Hh / 2, BOX.z - D / 2);
-    this.rbox(W, Hh * 0.7, 0.03, 0.01, kraft, BOX.x, y0 + Hh * 0.35, BOX.z + D / 2);
-    this.rbox(0.03, Hh, D, 0.01, kraft, BOX.x - W / 2, y0 + Hh / 2, BOX.z);
-    this.rbox(0.03, Hh, D, 0.01, kraft, BOX.x + W / 2, y0 + Hh / 2, BOX.z);
-    // Yan kapaklar dışa açık (arkadaki buzdolabını kapatmasın), ön kenarda koli bandı
+    const side = (w: number, h: number, print: boolean) =>
+      mat(0xffffff, { map: kraftTex(Math.round(256 * Math.min(8, w / h)), 256, print), roughness: 0.92 });
+    const floorTex = canvasTex(1024, 384, (c) => {
+      kraft(c, 1024, 384, '#B68550');
+      // Kenarlara doğru koyulaşan iç gölge: eşyalar tabana "otursun"
+      const v = c.createRadialGradient(512, 192, 120, 512, 192, 620);
+      v.addColorStop(0, 'rgba(0,0,0,0)');
+      v.addColorStop(1, 'rgba(60,30,10,0.38)');
+      c.fillStyle = v;
+      c.fillRect(0, 0, 1024, 384);
+    });
+    this.rbox(W, 0.03, D, 0.01, mat(0xffffff, { map: floorTex, roughness: 0.95 }), BOX.x, y0 + 0.015, BOX.z);
+    this.rbox(W, Hh, 0.03, 0.01, side(W, Hh, false), BOX.x, y0 + Hh / 2, BOX.z - D / 2);
+    this.rbox(W, Hh * 0.7, 0.03, 0.01, side(W, Hh * 0.7, true), BOX.x, y0 + Hh * 0.35, BOX.z + D / 2);
+    this.rbox(0.03, Hh, D, 0.01, side(D, Hh, false), BOX.x - W / 2, y0 + Hh / 2, BOX.z);
+    this.rbox(0.03, Hh, D, 0.01, side(D, Hh, false), BOX.x + W / 2, y0 + Hh / 2, BOX.z);
+    // Yan kapaklar dışa açık (arkadaki buzdolabını kapatmasın); katlanma çizgisi koyu
+    const flapTex = canvasTex(256, 512, (c) => {
+      kraft(c, 256, 512, '#C99A62');
+      c.fillStyle = 'rgba(90,55,25,0.35)';
+      c.fillRect(0, 0, 10, 512);
+    });
     for (const s of [-1, 1]) {
-      const flap = this.rbox(0.16, 0.02, D, 0.008, kraft, BOX.x + s * (W / 2 + 0.07), y0 + Hh + 0.03, BOX.z);
+      const flap = this.rbox(0.16, 0.02, D, 0.008, mat(0xffffff, { map: flapTex, roughness: 0.92 }), BOX.x + s * (W / 2 + 0.07), y0 + Hh + 0.03, BOX.z);
       flap.rotation.z = s * -0.5;
     }
-    this.rbox(0.14, Hh * 0.7 + 0.004, 0.034, 0.005, mat(0xe8d9b5, { roughness: 0.4 }), BOX.x, y0 + Hh * 0.35, BOX.z + D / 2);
+    // Koli bandı: hafif parlak, yarı saydam, ince çizgili
+    const tapeTex = canvasTex(64, 256, (c) => {
+      c.fillStyle = '#E9D7AE';
+      c.fillRect(0, 0, 64, 256);
+      for (let y = 0; y < 256; y += 6) {
+        c.fillStyle = 'rgba(255,255,255,0.18)';
+        c.fillRect(0, y, 64, 2);
+      }
+      c.fillStyle = 'rgba(150,110,60,0.25)';
+      c.fillRect(0, 0, 4, 256);
+      c.fillRect(60, 0, 4, 256);
+    });
+    const tape = mat(0xffffff, { map: tapeTex, roughness: 0.25, transparent: true, opacity: 0.92 });
+    this.rbox(0.14, Hh * 0.7 + 0.004, 0.034, 0.005, tape, BOX.x, y0 + Hh * 0.35, BOX.z + D / 2);
   }
 
   // ---------------------------------------------------------------- bölgeler
