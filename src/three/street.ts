@@ -100,6 +100,21 @@ function makeCloud(scale: number): THREE.Group {
   return g;
 }
 
+type DadPhase = 'grab' | 'carry' | 'drop' | 'back';
+/** Kamyonet arkası (A) ve koli yığını (B). */
+const DAD_A = new THREE.Vector3(-0.95, 0, 2.65);
+const DAD_B = new THREE.Vector3(-0.05, 0, 2.2);
+const DAD_FACE_PILE = THREE.MathUtils.degToRad(-150);
+const DAD_SPEED = 0.5;
+const PAUSE = 1.4;
+
+/** Y ekseninde hedef açıya yumuşakça döner (en kısa yoldan). */
+function turnTowards(o: THREE.Object3D, target: number, dt: number): void {
+  let diff = target - o.rotation.y;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  o.rotation.y += diff * Math.min(1, dt * 8);
+}
+
 export const STREET_CAMERA = {
   pos: new THREE.Vector3(0.6, 3.1, 10.2),
   look: new THREE.Vector3(0.05, 0.8, 0.6),
@@ -216,9 +231,14 @@ export class Street extends THREE.Group {
     carried.position.add(v(0, 0.3, 0.16).divideScalar(1));
     mom.root.add(carried);
 
-    dad.root.position.set(-0.05, 0, 2.3);
-    dad.root.rotation.y = THREE.MathUtils.degToRad(-60);
-    dad.play('interact-right');
+    // Baba kamyonetten koli alıp yığına taşır, bırakır, yenisine döner.
+    dad.root.position.copy(DAD_A);
+    this.dadBox = await makeFurniture('cardboardBoxClosed', 0.3, v(0, 0, 0), 0);
+    this.dadBox.position.add(v(0, 0.3, 0.16));
+    this.dadBox.visible = false;
+    dad.root.add(this.dadBox);
+    this.dad = dad;
+    this.setDadPhase('grab');
 
     kid.root.position.set(0.85, 0, 2.4);
     kid.root.rotation.y = THREE.MathUtils.degToRad(-10);
@@ -230,10 +250,50 @@ export class Street extends THREE.Group {
 
   private kid?: Character;
   private nextHop = 3;
+  private dad?: Character;
+  private dadBox?: THREE.Object3D;
+  private dadPhase: DadPhase = 'grab';
+  private dadT = 0;
+
+  private setDadPhase(p: DadPhase): void {
+    const dad = this.dad!;
+    this.dadPhase = p;
+    this.dadT = 0;
+    if (p === 'grab' || p === 'drop') dad.play('pick-up', { once: true, then: 'idle', speed: 0.6 });
+    else dad.play('walk', { speed: 0.9 });
+  }
+
+  /** Babanın taşıma döngüsü: al → taşı → bırak → geri dön. */
+  private updateDad(dt: number): void {
+    const dad = this.dad;
+    if (!dad) return;
+    this.dadT += dt;
+    const root = dad.root;
+    const p = this.dadPhase;
+    if (p === 'grab' || p === 'drop') {
+      // Eğilmenin ortasında koli ele gelir / yere bırakılır.
+      if (this.dadT > 0.45) this.dadBox!.visible = p === 'grab';
+      turnTowards(root, p === 'grab' ? 0 : DAD_FACE_PILE, dt);
+      if (this.dadT > PAUSE) this.setDadPhase(p === 'grab' ? 'carry' : 'back');
+      return;
+    }
+    const to = p === 'carry' ? DAD_B : DAD_A;
+    const d = to.clone().sub(root.position);
+    const dist = d.length();
+    const step = DAD_SPEED * dt;
+    turnTowards(root, Math.atan2(d.x, d.z), dt);
+    if (dist <= step) {
+      root.position.copy(to);
+      this.setDadPhase(p === 'carry' ? 'drop' : 'grab');
+    } else {
+      root.position.addScaledVector(d, step / dist);
+    }
+  }
 
   update(dt: number): void {
     this.time += dt;
     for (const c of this.chars) c.update(dt);
+    this.updateDad(dt);
     for (const [i, c] of this.clouds.entries()) {
       c.position.x += dt * (0.12 + i * 0.03);
       if (c.position.x > 9) c.position.x = -9;
