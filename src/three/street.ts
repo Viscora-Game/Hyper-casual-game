@@ -259,8 +259,8 @@ export class Street extends THREE.Group {
     const dad = this.dad!;
     this.dadPhase = p;
     this.dadT = 0;
-    if (p === 'grab' || p === 'drop') dad.play('pick-up', { once: true, then: 'idle', speed: 0.6 });
-    else dad.play('walk', { speed: 0.9 });
+    if (p === 'grab' || p === 'drop') dad.play('pick-up', { once: true, then: p === 'grab' ? 'holding-both' : 'idle', speed: 0.6 });
+    else dad.play(p === 'carry' ? 'walk-carry' : 'walk', { speed: 0.9 });
   }
 
   /** Babanın taşıma döngüsü: al → taşı → bırak → geri dön. */

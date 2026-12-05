@@ -7,7 +7,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 export type CharId = 'mom' | 'dad' | 'kid';
-export type Anim = 'idle' | 'walk' | 'sprint' | 'jump' | 'emote-yes' | 'emote-no' | 'holding-both' | 'interact-right' | 'pick-up' | 'sit';
+export type Anim = 'idle' | 'walk' | 'sprint' | 'jump' | 'emote-yes' | 'emote-no' | 'holding-both' | 'interact-right' | 'pick-up' | 'sit' | 'walk-carry';
 
 const FILES: Record<CharId, string> = {
   mom: 'character-female-d',
@@ -42,6 +42,24 @@ export class Character {
     this.root.add(model);
     this.mixer = new THREE.AnimationMixer(model);
     for (const clip of gltf.animations) this.actions.set(clip.name, this.mixer.clipAction(clip));
+
+    // "walk-carry": bacaklar/gövde yürüyüşten, kollar koli tutma pozundan.
+    const walk = gltf.animations.find((c) => c.name === 'walk');
+    const hold = gltf.animations.find((c) => c.name === 'holding-both');
+    if (walk && hold) {
+      const isArm = (t: THREE.KeyframeTrack) => t.name.startsWith('arm-');
+      const holdArms = hold.tracks.filter(isArm).map((t) => {
+        // Sabit pozu yürüyüş süresince tut (tek kareye indir).
+        const c = t.clone();
+        const n = c.getValueSize();
+        c.times = new Float32Array([0, walk.duration]);
+        c.values = new Float32Array([...c.values.slice(0, n), ...c.values.slice(0, n)]);
+        return c;
+      });
+      const tracks = [...walk.tracks.filter((t) => !isArm(t)).map((t) => t.clone()), ...holdArms];
+      const clip = new THREE.AnimationClip('walk-carry', walk.duration, tracks);
+      this.actions.set('walk-carry', this.mixer.clipAction(clip));
+    }
   }
 
   /** Animasyona yumuşak geçiş. once=true ise bir kez oynar ve son karede kalır. */
