@@ -12,6 +12,7 @@ interface Part {
   model: string; // tools/models/ altındaki .glb yolu
   pos?: [number, number, number];
   rotY?: number; // derece
+  rotZ?: number;
   scale?: number;
 }
 
@@ -27,40 +28,25 @@ interface Job {
   padding?: number; // kenar boşluğu oranı
 }
 
-const F = 'food/';
-const WIDE = 286 / 132;
+import { ITEM_MODELS } from '../../src/three/models';
+import { ALL_ITEM_IDS } from '../../src/art/items';
 
-/** 1. bölüm denemesi + buzdolabının diğer eşyaları. */
-const JOBS: Job[] = [
-  { name: 'items/milk', parts: [{ model: F + 'carton.glb', rotY: -25 }] },
-  { name: 'items/juice', parts: [{ model: F + 'carton-small.glb', rotY: -25 }] },
-  { name: 'items/water', parts: [{ model: F + 'soda-can.glb', rotY: -20 }] },
-  { name: 'items/cheese', parts: [{ model: F + 'cheese.glb', rotY: -30 }] },
-  { name: 'items/yogurt', parts: [{ model: F + 'can-small.glb', rotY: 0 }] },
-  {
-    name: 'items/eggs',
-    aspect: WIDE,
-    parts: [-0.21, -0.07, 0.07, 0.21].map((x) => ({ model: F + 'egg.glb', pos: [x, 0, 0] as [number, number, number] })),
-  },
-  { name: 'items/chicken', aspect: WIDE, parts: [{ model: F + 'turkey.glb', rotY: -70 }] },
-  { name: 'items/fish', aspect: WIDE, parts: [{ model: F + 'fish.glb', rotY: 90 }] },
-  { name: 'items/lettuce', parts: [{ model: F + 'cabbage.glb', rotY: 0 }] },
-  { name: 'items/carrot', parts: [{ model: F + 'carrot.glb', rotY: 35 }] },
-  { name: 'items/apple', parts: [{ model: F + 'apple.glb', rotY: -20 }] },
-  { name: 'items/tomato', parts: [{ model: F + 'tomato.glb', rotY: 0 }] },
-  { name: 'items/pot', aspect: WIDE, parts: [{ model: F + 'pot-stew.glb', rotY: 0 }] },
-  { name: 'items/cake', aspect: WIDE, parts: [{ model: F + 'cake.glb', rotY: 0 }] },
-];
-
-/** Etiket/arayüz ikonları: kare, yakın kadraj, yüksek çözünürlük. */
-const ICON_ROT: Record<string, number> = { fish: 35, chicken: -40, eggs: 0, cake: -20, pot: -15 };
-JOBS.push(
-  ...JOBS.filter((j) => j.name.startsWith('items/')).map((j) => {
-    const id = j.name.slice(6);
-    const parts = id in ICON_ROT ? j.parts.map((p) => ({ ...p, rotY: ICON_ROT[id] })) : j.parts;
-    return { ...j, name: `icons/${id}`, parts, aspect: 1, size: 256, padding: 0.03, elevation: 28 };
-  }),
-);
+/** Etiket/arayüz ikonları: kare, yakın kadraj; modeller oyundakiyle aynı listeden gelir. */
+const ICON_ROT: Record<string, number> = { fish: 35, chicken: -40, eggs: 0, cake: -20, pot: -15, ham: -40, ribs: -30 };
+const ONLY = new URLSearchParams(location.search).get('only')?.split(',');
+const JOBS: Job[] = ALL_ITEM_IDS.filter((id) => !ONLY || ONLY.includes(id)).map((id) => ({
+  name: `icons/${id}`,
+  parts: ITEM_MODELS[id].map((p) => ({
+    model: `food/${p.model}.glb`,
+    pos: p.pos,
+    rotY: id in ICON_ROT ? ICON_ROT[id] : p.rotY,
+    rotZ: p.rotZ,
+  })),
+  aspect: 1,
+  size: 256,
+  padding: 0.03,
+  elevation: 28,
+}));
 
 const statusEl = document.getElementById('status')!;
 const grid = document.getElementById('grid')!;
@@ -102,6 +88,7 @@ async function renderJob(job: Job): Promise<string> {
     const m = await loadModel(p.model);
     if (p.pos) m.position.set(...p.pos);
     if (p.rotY) m.rotation.y = THREE.MathUtils.degToRad(p.rotY);
+    if (p.rotZ) m.rotation.z = THREE.MathUtils.degToRad(p.rotZ);
     if (p.scale) m.scale.setScalar(p.scale);
     group.add(m);
   }

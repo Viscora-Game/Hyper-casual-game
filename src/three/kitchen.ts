@@ -22,6 +22,10 @@ const ROW_Z = FZ + 0.06;
 const DOOR_W = 0.55;
 const DOOR_ANGLE = -62;
 const DOOR_BIN_Y = [0.52, -0.05, -0.62]; // üstten alta (kapak merkezine göre)
+/** Bölmede iki eşya varken merkezden yana kayma (m). */
+const DOOR_PAIR_DX = 0.105;
+/** Kapak bölmesi ikili kullanılırken eşyaların küçülme oranı. */
+export const DOOR_PAIR_SCALE = 0.78;
 
 export const COUNTER = { z: 1.85, top: 0.5 };
 /** Koli tabanı (eşyaların durduğu yüzey) ve iç genişliği. */
@@ -296,7 +300,8 @@ export class Kitchen {
       this.capacity[zone] = board.capacity(zone);
       for (let i = 0; i < this.capacity[zone]; i++) {
         const p = this.slotBase(zone, i, 1);
-        const mk = new THREE.Mesh(new RoundedBoxGeometry(CELL - 0.035, 0.006, zone === 'drinks' ? 0.16 : 0.26, 2, 0.003), m);
+        const w = zone === 'drinks' && this.capacity.drinks > 3 ? DOOR_PAIR_DX * 2 - 0.03 : CELL - 0.035;
+        const mk = new THREE.Mesh(new RoundedBoxGeometry(w, 0.006, zone === 'drinks' ? 0.16 : 0.26, 2, 0.003), m);
         mk.position.copy(p).add(new THREE.Vector3(0, 0.004, 0));
         if (zone === 'drinks') mk.rotation.y = this.door.rotation.y;
         mk.receiveShadow = true;
@@ -308,8 +313,12 @@ export class Kitchen {
   /** Eşyanın tabanının ortası (dünya). width hücre sayısıdır. */
   slotBase(zone: ZoneId, start: number, width: number): THREE.Vector3 {
     if (zone === 'drinks') {
-      const y = DOOR_BIN_Y[start] - 0.18 - 0.06;
-      return this.door.localToWorld(new THREE.Vector3(DOOR_W / 2, y, 0.17));
+      // 3'e kadar: her bölmede bir eşya (ortada). Daha fazlası: bölme başına iki (yan yana).
+      const paired = this.capacity.drinks > 3;
+      const bin = paired ? Math.floor(start / 2) : start;
+      const x = DOOR_W / 2 + (paired ? (start % 2 === 0 ? -1 : 1) * DOOR_PAIR_DX : 0);
+      const y = DOOR_BIN_Y[bin] - 0.18 - 0.06;
+      return this.door.localToWorld(new THREE.Vector3(x, y, 0.17));
     }
     const n = this.capacity[zone];
     const x0 = FX - ((n - 1) * CELL) / 2;

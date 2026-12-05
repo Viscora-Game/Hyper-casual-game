@@ -15,14 +15,16 @@ export const CELL = 0.3;
 export const ITEM_MAX_H = 0.32;
 const ITEM_MAX_D = 0.3;
 
-interface Part {
+export interface Part {
   model: string;
   pos?: [number, number, number];
   rotY?: number;
+  /** Yatırmak için (derece), ör. muz. */
+  rotZ?: number;
 }
 
 /** Hangi eşya hangi model(ler)den oluşur; açılar üstten bakan kameraya göre seçildi. */
-const ITEM_MODELS: Record<ItemId, Part[]> = {
+export const ITEM_MODELS: Record<ItemId, Part[]> = {
   milk: [{ model: 'carton', rotY: -25 }],
   juice: [{ model: 'carton-small', rotY: -25 }],
   water: [{ model: 'soda-can', rotY: -20 }],
@@ -37,6 +39,27 @@ const ITEM_MODELS: Record<ItemId, Part[]> = {
   tomato: [{ model: 'tomato' }],
   pot: [{ model: 'pot-stew' }],
   cake: [{ model: 'cake' }],
+  cola: [{ model: 'soda-bottle', rotY: -20 }],
+  pudding: [{ model: 'pudding' }],
+  cream: [{ model: 'whipped-cream', rotY: -20 }],
+  pizza: [{ model: 'pizza-box', rotY: -10 }],
+  pie: [{ model: 'pie' }],
+  sandwich: [{ model: 'sandwich', rotY: -20 }],
+  salad: [{ model: 'salad' }],
+  soup: [{ model: 'bowl-soup' }],
+  ham: [{ model: 'whole-ham', rotY: -70 }],
+  ribs: [{ model: 'meat-ribs', rotY: 0 }],
+  sausage: [{ model: 'sausage', rotY: 0 }],
+  steak: [{ model: 'meat-raw', rotY: -20 }],
+  banana: [{ model: 'banana', rotY: 20, rotZ: 90 }],
+  orange: [{ model: 'orange' }],
+  pear: [{ model: 'pear', rotY: -20 }],
+  grapes: [{ model: 'grapes' }],
+  broccoli: [{ model: 'broccoli' }],
+  onion: [{ model: 'onion' }],
+  eggplant: [{ model: 'eggplant', rotY: 30 }],
+  pepper: [{ model: 'paprika', rotY: -20 }],
+  corn: [{ model: 'corn', rotY: 30 }],
 };
 
 const gltf = new GLTFLoader();
@@ -78,6 +101,7 @@ export async function makeItem(id: ItemId, width: 1 | 2): Promise<THREE.Group> {
     const m = await loadFood(p.model);
     if (p.pos) m.position.set(...p.pos);
     if (p.rotY) m.rotation.y = THREE.MathUtils.degToRad(p.rotY);
+    if (p.rotZ) m.rotation.z = THREE.MathUtils.degToRad(p.rotZ);
     inner.add(m);
   }
   const box = new THREE.Box3().setFromObject(inner);

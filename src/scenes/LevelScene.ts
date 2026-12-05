@@ -10,7 +10,7 @@ import { ITEMS, iconTextureKey, type ItemId } from '../art/items';
 import { ZoneBadge, ZONE_COLOR } from '../ui/ZoneBadge';
 import { SortingBoard, starsFor, COINS_PER_STAR, ZONE_ORDER, type Placement, type ZoneId } from '../mechanics/sorting/board';
 import { Stage3D } from '../three/stage';
-import { Kitchen, BOX, COUNTER } from '../three/kitchen';
+import { Kitchen, BOX, COUNTER, DOOR_PAIR_SCALE } from '../three/kitchen';
 import { CELL, makeItem, preloadItems } from '../three/models';
 import { makeCharacter, preloadCharacters } from '../three/characters';
 import { IconButton, drawBackIcon } from '../ui/IconButton';
@@ -290,11 +290,13 @@ export class LevelScene extends Phaser.Scene {
     const m = item.mesh;
     this.tweens.add({ targets: m.position, x: to.x, y: to.y, z: to.z, duration: 160, ease: 'Cubic.easeOut' });
     this.tweens.add({ targets: m.rotation, y: kitchen!.slotRotation(target.zone), duration: 160 });
+    // Kapak bölmesi ikili kullanılıyorsa eşyalar biraz küçülür (yan yana sığsın).
+    const k = target.zone === 'drinks' && this.board.capacity('drinks') > 3 ? DOOR_PAIR_SCALE : 1;
     this.tweens.add({
       targets: m.scale,
-      x: { from: 1.12, to: 1 },
-      y: { from: 0.88, to: 1 },
-      z: { from: 1.12, to: 1 },
+      x: { from: 1.12 * k, to: k },
+      y: { from: 0.88 * k, to: k },
+      z: { from: 1.12 * k, to: k },
       delay: 150,
       duration: 240,
       ease: 'Back.easeOut',
