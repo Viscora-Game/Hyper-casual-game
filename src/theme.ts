@@ -46,3 +46,30 @@ export const TEXT = {
 
 /** Oyun dünyası genişliği; yükseklik cihaz oranına göre hesaplanır. */
 export const GAME_WIDTH = 1080;
+
+/** Rengi koyulaştırır/açar (k < 1 koyu, k > 1 açık). 3D düğme kenarları ve gölgeler için. */
+export function shade(color: number, k: number): number {
+  const ch = (s: number) => {
+    const v = (color >> s) & 0xff;
+    const out = k < 1 ? v * k : v + (255 - v) * (k - 1);
+    return Math.max(0, Math.min(255, Math.round(out))) << s;
+  };
+  return ch(16) | ch(8) | ch(0);
+}
+
+/** Kabarık düğme yüzü: alt kenar (koyu ton), yumuşak gölge, yüz, üstte parlama. */
+export function drawPuffy(
+  g: Phaser.GameObjects.Graphics,
+  w: number,
+  h: number,
+  r: number,
+  fill: number,
+  depth: number,
+): void {
+  g.fillStyle(COLOR.ink, 0.16).fillRoundedRect(-w / 2 + 4, -h / 2 + depth + 10, w - 8, h, r);
+  g.fillStyle(shade(fill, 0.72), 1).fillRoundedRect(-w / 2, -h / 2 + depth, w, h, r);
+}
+export function drawPuffyFace(g: Phaser.GameObjects.Graphics, w: number, h: number, r: number, fill: number): void {
+  g.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
+  g.fillStyle(0xffffff, 0.2).fillRoundedRect(-w / 2 + 14, -h / 2 + 8, w - 28, h * 0.38, Math.min(r, h * 0.19));
+}

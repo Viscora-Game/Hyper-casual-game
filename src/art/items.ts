@@ -232,3 +232,6 @@ export function loadSvg(scene: Phaser.Scene, key: string, svg: string, width: nu
 }
 
 export const itemTextureKey = (id: ItemId) => `item_${id}`;
+
+/** Yakın kadraj kare ikon (rozetler, arayüz). */
+export const iconTextureKey = (id: ItemId) => `icon-${id}`;

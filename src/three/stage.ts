@@ -6,6 +6,7 @@
  * Koordinatlar: "oyun pikseli" = Phaser'ın 1080 × H mantıksal alanı.
  */
 import * as THREE from 'three';
+import type Phaser from 'phaser';
 
 /** Yatayda her ekranda görünmesi gereken yarı genişlik açısının tanjantı. */
 const MIN_TAN_HALF_H = Math.tan(THREE.MathUtils.degToRad(10.8));
@@ -85,8 +86,33 @@ export class Stage3D {
     this.camera.updateProjectionMatrix();
   }
 
+  private clock = new THREE.Clock();
+  private tickers = new Set<(dt: number) => void>();
+
+  /** Her karede çağrılır (ör. karakter animasyonları); geri dönen fonksiyon kaydı siler. */
+  onTick(fn: (dt: number) => void): () => void {
+    this.tickers.add(fn);
+    return () => this.tickers.delete(fn);
+  }
+
   render(): void {
+    const dt = Math.min(this.clock.getDelta(), 0.1);
+    for (const fn of this.tickers) fn(dt);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Bir Phaser sahnesini bu 3D sahneye bağlar: her karede çizer, sahne kapanınca gizler. */
+  bind(phaserScene: { game: { canvas: HTMLCanvasElement }; scale: { width: number; height: number }; events: Phaser.Events.EventEmitter }, scene: THREE.Scene): void {
+    this.scene = scene;
+    this.attach(phaserScene.game.canvas, phaserScene.scale.width, phaserScene.scale.height);
+    const onRender = () => {
+      if (this.scene === scene) this.render();
+    };
+    phaserScene.events.on('postupdate', onRender);
+    phaserScene.events.once('shutdown', () => {
+      phaserScene.events.off('postupdate', onRender);
+      if (this.scene === scene) this.hide();
+    });
   }
 
   /** Dünya noktası → oyun pikseli. */

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLOR, CSS, RADIUS, STROKE, TEXT } from '../theme';
+import { COLOR, CSS, RADIUS, STROKE, TEXT, shade } from '../theme';
 import { t } from '../services/i18n';
 import { feedback } from '../services/feedback';
 import { PaperButton } from './PaperButton';
@@ -10,6 +10,8 @@ export interface ResultOptions {
   coins: number;
   onNext: () => void;
   onRetry: () => void;
+  /** false: yüzler çizilmez (anne-baba 3D sahnede görünüyor). */
+  faces?: boolean;
 }
 
 const MOOD: Record<1 | 2 | 3, Mood> = { 3: 'happy', 2: 'ok', 1: 'hmm' };
@@ -26,29 +28,32 @@ export class ResultPanel extends Phaser.GameObjects.Container {
     const { width: W, height: H } = scene.scale;
     const mood = MOOD[opts.stars];
 
-    const dim = scene.add.rectangle(0, 0, W, H, COLOR.ink, 0.5).setOrigin(0).setInteractive();
+    const dim = scene.add.rectangle(0, 0, W, H, COLOR.ink, opts.faces === false ? 0.12 : 0.35).setOrigin(0).setInteractive();
     this.add(dim);
 
     const cardW = 940;
-    const cardH = opts.stars < 3 ? 1000 : 860;
-    const cy = H - cardH / 2 - 70;
+    const cardH = opts.stars < 3 ? 900 : 760;
+    const cy = H - cardH / 2 - 50;
     const card = scene.add.container(W / 2, cy);
 
     const g = scene.add.graphics();
-    g.fillStyle(COLOR.ink, 1).fillRoundedRect(-cardW / 2, -cardH / 2 + 14, cardW, cardH, RADIUS + 10);
-    g.fillStyle(COLOR.card, 1).fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, RADIUS + 10);
-    g.lineStyle(STROKE, COLOR.ink, 1).strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, RADIUS + 10);
+    g.fillStyle(COLOR.ink, 0.22).fillRoundedRect(-cardW / 2 + 6, -cardH / 2 + 22, cardW - 12, cardH, RADIUS + 26);
+    g.fillStyle(shade(COLOR.card, 0.86), 1).fillRoundedRect(-cardW / 2, -cardH / 2 + 12, cardW, cardH, RADIUS + 26);
+    g.fillStyle(COLOR.card, 1).fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, RADIUS + 26);
 
     // Yüzler kartın üst kenarından "eve giriyormuş" gibi yükselir
-    const faceY = -cardH / 2 - 10;
-    const mom = drawParentFace(scene, -120, faceY + 140, 96, 'mom', mood);
-    const dad = drawParentFace(scene, 120, faceY + 140, 96, 'dad', mood);
-    card.add([mom, dad, g]);
-    scene.tweens.add({ targets: [mom, dad], y: `-=${215}`, duration: 380, ease: 'Back.easeOut', delay: 120 });
+    if (opts.faces !== false) {
+      const faceY = -cardH / 2 - 10;
+      const mom = drawParentFace(scene, -120, faceY + 140, 96, 'mom', mood);
+      const dad = drawParentFace(scene, 120, faceY + 140, 96, 'dad', mood);
+      card.add([mom, dad]);
+      scene.tweens.add({ targets: [mom, dad], y: `-=${215}`, duration: 380, ease: 'Back.easeOut', delay: 120 });
+    }
+    card.add(g);
 
-    let y = -cardH / 2 + 90;
+    let y = -cardH / 2 + 80;
     card.add(scene.add.text(0, y, t('result.home'), TEXT.heading).setOrigin(0.5));
-    y += 90;
+    y += 70;
 
     // Konuşma balonu = altyazı
     const line = t(LINE[mood]);
@@ -61,14 +66,14 @@ export class ResultPanel extends Phaser.GameObjects.Container {
     bubble.fillTriangle(-140, y + 70 - bh / 2 + 2, -100, y + 70 - bh / 2 + 2, -150, y + 70 - bh / 2 - 34);
     card.add([bubble, bubbleText]);
     feedback.voice(scene, `vo_${LINE[mood].replace('.', '_')}`, LINE[mood]);
-    y += 70 + bh / 2 + 110;
+    y += 70 + bh / 2 + 95;
 
     // Yıldızlar
     [-170, 0, 170].forEach((sx, i) => {
       const earned = i < opts.stars;
       const star = scene.add.graphics();
-      star.fillStyle(earned ? COLOR.mustard : COLOR.sand, 1);
-      star.lineStyle(STROKE, COLOR.ink, 1);
+      star.fillStyle(earned ? COLOR.mustard : shade(COLOR.sand, 0.92), 1);
+      star.lineStyle(STROKE + 2, earned ? shade(COLOR.mustard, 0.72) : shade(COLOR.sand, 0.78), 1);
       const pts = starPoints(i === 1 ? 76 : 62);
       star.fillPoints(pts, true);
       star.strokePoints(pts, true);
@@ -83,16 +88,16 @@ export class ResultPanel extends Phaser.GameObjects.Container {
         onStart: () => earned && feedback.haptic(14),
       });
     });
-    y += 120;
+    y += 105;
 
     // Ödül
     const coinG = scene.add.graphics();
     coinG.fillStyle(COLOR.mustard, 1).fillCircle(-60, y, 30);
-    coinG.lineStyle(STROKE - 1, COLOR.ink, 1).strokeCircle(-60, y, 30);
-    coinG.lineStyle(4, COLOR.ink, 1).strokeCircle(-60, y, 16);
+    coinG.lineStyle(STROKE, shade(COLOR.mustard, 0.72), 1).strokeCircle(-60, y, 30);
+    coinG.lineStyle(4, shade(COLOR.mustard, 0.72), 1).strokeCircle(-60, y, 16);
     card.add(coinG);
     card.add(scene.add.text(-16, y, `+${opts.coins}`, { ...TEXT.heading, color: CSS.ink }).setOrigin(0, 0.5));
-    y += 130;
+    y += 120;
 
     card.add(new PaperButton(scene, 0, y, t('result.next'), { onClick: opts.onNext, pulse: opts.stars === 3 }));
     if (opts.stars < 3) {

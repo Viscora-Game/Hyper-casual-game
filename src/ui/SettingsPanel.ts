@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLOR, CSS, FONT, RADIUS, STROKE, STROKE_THIN, TEXT } from '../theme';
+import { COLOR, CSS, FONT, RADIUS, TEXT, shade } from '../theme';
 import { save, type Settings, type Lang } from '../services/save';
 import { t, getLang, setLang, LANGS } from '../services/i18n';
 import { feedback } from '../services/feedback';
@@ -36,7 +36,7 @@ export class SettingsPanel extends Phaser.GameObjects.Container {
     this.removeAll(true);
     const { width: W, height: H } = this.scene.scale;
 
-    const dim = this.scene.add.rectangle(0, 0, W, H, COLOR.ink, 0.55).setOrigin(0);
+    const dim = this.scene.add.rectangle(0, 0, W, H, COLOR.ink, 0.4).setOrigin(0);
     dim.setInteractive();
     dim.on('pointerup', () => this.close());
     this.add(dim);
@@ -49,9 +49,10 @@ export class SettingsPanel extends Phaser.GameObjects.Container {
     card.add(blocker);
 
     const g = this.scene.add.graphics();
-    g.fillStyle(COLOR.ink, 1).fillRoundedRect(-PANEL_W / 2, -panelH / 2 + 14, PANEL_W, panelH, RADIUS + 10);
-    g.fillStyle(COLOR.card, 1).fillRoundedRect(-PANEL_W / 2, -panelH / 2, PANEL_W, panelH, RADIUS + 10);
-    g.lineStyle(STROKE, COLOR.ink, 1).strokeRoundedRect(-PANEL_W / 2, -panelH / 2, PANEL_W, panelH, RADIUS + 10);
+    const R = RADIUS + 26;
+    g.fillStyle(COLOR.ink, 0.22).fillRoundedRect(-PANEL_W / 2 + 6, -panelH / 2 + 22, PANEL_W - 12, panelH, R);
+    g.fillStyle(shade(COLOR.card, 0.86), 1).fillRoundedRect(-PANEL_W / 2, -panelH / 2 + 12, PANEL_W, panelH, R);
+    g.fillStyle(COLOR.card, 1).fillRoundedRect(-PANEL_W / 2, -panelH / 2, PANEL_W, panelH, R);
     card.add(g);
 
     let y = -panelH / 2 + 95;
@@ -109,7 +110,8 @@ export class SettingsPanel extends Phaser.GameObjects.Container {
     const current = getLang();
 
     const frame = this.scene.add.graphics();
-    frame.fillStyle(COLOR.sand, 1).fillRoundedRect(-segW, -segH / 2, segW * 2, segH, 22);
+    frame.fillStyle(shade(COLOR.sand, 0.86), 1).fillRoundedRect(-segW, -segH / 2, segW * 2, segH, segH / 2);
+    frame.fillStyle(COLOR.sand, 1).fillRoundedRect(-segW, -segH / 2 + 5, segW * 2, segH - 5, segH / 2);
     c.add(frame);
 
     LANGS.forEach((lang: Lang, i) => {
@@ -117,7 +119,8 @@ export class SettingsPanel extends Phaser.GameObjects.Container {
       const selected = lang === current;
       if (selected) {
         const sel = this.scene.add.graphics();
-        sel.fillStyle(COLOR.navy, 1).fillRoundedRect(x - segW / 2, -segH / 2, segW, segH, 22);
+        sel.fillStyle(shade(COLOR.navy, 0.7), 1).fillRoundedRect(x - segW / 2 + 4, -segH / 2 + 8, segW - 8, segH - 8, (segH - 8) / 2);
+        sel.fillStyle(COLOR.navy, 1).fillRoundedRect(x - segW / 2 + 4, -segH / 2 + 4, segW - 8, segH - 12, (segH - 12) / 2);
         c.add(sel);
       }
       const label = this.scene.add
@@ -139,9 +142,6 @@ export class SettingsPanel extends Phaser.GameObjects.Container {
       c.add(hit);
     });
 
-    const outline = this.scene.add.graphics();
-    outline.lineStyle(STROKE_THIN, COLOR.ink, 1).strokeRoundedRect(-segW, -segH / 2, segW * 2, segH, 22);
-    c.add(outline);
     return c;
   }
 

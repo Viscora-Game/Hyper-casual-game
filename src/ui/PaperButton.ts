@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLOR, PRESS_DEPTH, RADIUS, STROKE, TEXT } from '../theme';
+import { COLOR, PRESS_DEPTH, RADIUS, TEXT, drawPuffy, drawPuffyFace, shade } from '../theme';
 import { feedback } from '../services/feedback';
 
 export interface PaperButtonOptions {
@@ -14,7 +14,7 @@ export interface PaperButtonOptions {
 }
 
 /**
- * A stilinin temel butonu: kalın kontur + altında düz mürekkep "kâğıt gölgesi".
+ * Kabarık temel düğme: koyu tonlu alt kenar + yumuşak gölge + üstte parlama.
  * Basınca yüz gölgenin üstüne iner; bırakınca geri çıkar.
  */
 export class PaperButton extends Phaser.GameObjects.Container {
@@ -28,15 +28,12 @@ export class PaperButton extends Phaser.GameObjects.Container {
     const h = opts.height ?? 156;
     const fill = opts.fill ?? COLOR.terracotta;
 
+    const r = Math.min(h / 2, RADIUS + 18);
     const shadow = scene.add.graphics();
-    shadow.fillStyle(COLOR.ink, 1);
-    shadow.fillRoundedRect(-w / 2, -h / 2 + PRESS_DEPTH, w, h, RADIUS);
+    drawPuffy(shadow, w, h, r, fill, PRESS_DEPTH);
 
     const bg = scene.add.graphics();
-    bg.fillStyle(fill, 1);
-    bg.fillRoundedRect(-w / 2, -h / 2, w, h, RADIUS);
-    bg.lineStyle(STROKE, COLOR.ink, 1);
-    bg.strokeRoundedRect(-w / 2, -h / 2, w, h, RADIUS);
+    drawPuffyFace(bg, w, h, r, fill);
 
     this.label = scene.add
       .text(0, -4, text, {
@@ -45,6 +42,8 @@ export class PaperButton extends Phaser.GameObjects.Container {
         ...(opts.fontSize ? { fontSize: `${opts.fontSize}px` } : {}),
       })
       .setOrigin(0.5);
+    // Açık zemin üstünde koyu yazı; renkli zeminde yazıya hafif koyu gölge
+    if (!opts.textColor) this.label.setShadow(0, 4, `#${shade(fill, 0.6).toString(16).padStart(6, '0')}`, 0, false, true);
 
     this.face = scene.add.container(0, 0, [bg, this.label]);
     this.add([shadow, this.face]);

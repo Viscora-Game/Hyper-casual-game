@@ -52,6 +52,16 @@ const JOBS: Job[] = [
   { name: 'items/cake', aspect: WIDE, parts: [{ model: F + 'cake.glb', rotY: 0 }] },
 ];
 
+/** Etiket/arayüz ikonları: kare, yakın kadraj, yüksek çözünürlük. */
+const ICON_ROT: Record<string, number> = { fish: 35, chicken: -40, eggs: 0, cake: -20, pot: -15 };
+JOBS.push(
+  ...JOBS.filter((j) => j.name.startsWith('items/')).map((j) => {
+    const id = j.name.slice(6);
+    const parts = id in ICON_ROT ? j.parts.map((p) => ({ ...p, rotY: ICON_ROT[id] })) : j.parts;
+    return { ...j, name: `icons/${id}`, parts, aspect: 1, size: 256, padding: 0.03, elevation: 28 };
+  }),
+);
+
 const statusEl = document.getElementById('status')!;
 const grid = document.getElementById('grid')!;
 

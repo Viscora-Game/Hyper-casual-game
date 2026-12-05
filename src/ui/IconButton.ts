@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLOR, PRESS_DEPTH, STROKE } from '../theme';
+import { COLOR, PRESS_DEPTH, STROKE, shade } from '../theme';
 import { feedback } from '../services/feedback';
 
 /** İkonu çizen fonksiyon: (0,0) merkezli, verilen yarıçap içinde çizer. */
@@ -21,11 +21,12 @@ export class IconButton extends Phaser.GameObjects.Container {
     super(scene, x, y);
 
     const shadow = scene.add.graphics();
-    shadow.fillStyle(COLOR.ink, 1).fillCircle(0, PRESS_DEPTH, radius);
+    shadow.fillStyle(COLOR.ink, 0.16).fillCircle(0, PRESS_DEPTH + 8, radius);
+    shadow.fillStyle(shade(COLOR.card, 0.82), 1).fillCircle(0, PRESS_DEPTH, radius);
 
     const bg = scene.add.graphics();
     bg.fillStyle(COLOR.card, 1).fillCircle(0, 0, radius);
-    bg.lineStyle(STROKE, COLOR.ink, 1).strokeCircle(0, 0, radius);
+    bg.fillStyle(0xffffff, 0.6).fillEllipse(-radius * 0.2, -radius * 0.52, radius * 1.1, radius * 0.4);
 
     const icon = scene.add.graphics();
     draw(icon, radius * 0.5);

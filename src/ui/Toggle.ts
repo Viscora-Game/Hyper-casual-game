@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLOR, STROKE_THIN } from '../theme';
+import { COLOR, shade } from '../theme';
 import { feedback } from '../services/feedback';
 
 const W = 150;
@@ -20,8 +20,10 @@ export class Toggle extends Phaser.GameObjects.Container {
     super(scene, x, y);
     this.track = scene.add.graphics();
     this.knob = scene.add.graphics();
-    this.knob.fillStyle(COLOR.card, 1).fillCircle(0, 0, H / 2 - 10);
-    this.knob.lineStyle(STROKE_THIN, COLOR.ink, 1).strokeCircle(0, 0, H / 2 - 10);
+    const r = H / 2 - 8;
+    this.knob.fillStyle(COLOR.ink, 0.18).fillCircle(0, 5, r);
+    this.knob.fillStyle(shade(COLOR.card, 0.86), 1).fillCircle(0, 3, r);
+    this.knob.fillStyle(COLOR.card, 1).fillCircle(0, 0, r);
     this.add([this.track, this.knob]);
     this.render(false);
 
@@ -38,10 +40,10 @@ export class Toggle extends Phaser.GameObjects.Container {
 
   private render(animate: boolean): void {
     this.track.clear();
-    this.track.fillStyle(this.value ? COLOR.olive : COLOR.sand, 1);
-    this.track.fillRoundedRect(-W / 2, -H / 2, W, H, H / 2);
-    this.track.lineStyle(STROKE_THIN, COLOR.ink, 1);
-    this.track.strokeRoundedRect(-W / 2, -H / 2, W, H, H / 2);
+    const fill = this.value ? COLOR.olive : COLOR.sand;
+    // İçe gömük ray: üstte koyu iç gölge, altta asıl renk.
+    this.track.fillStyle(shade(fill, 0.8), 1).fillRoundedRect(-W / 2, -H / 2, W, H, H / 2);
+    this.track.fillStyle(fill, 1).fillRoundedRect(-W / 2, -H / 2 + 6, W, H - 6, (H - 6) / 2);
     const targetX = this.value ? W / 2 - H / 2 : -W / 2 + H / 2;
     if (animate) {
       this.scene.tweens.add({ targets: this.knob, x: targetX, duration: 140, ease: 'Back.easeOut' });

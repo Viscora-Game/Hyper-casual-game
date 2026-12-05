@@ -55,12 +55,15 @@ Native aşamada sadece yeni bir `AdMobProvider` eklenir; sıklık kuralları
 ## Görsel yön
 
 Bölüm ekranları gerçek zamanlı 3D (three.js): eşyalar dolu bir oda sahnesinde,
-perspektifli bir dolaba yerleştirilir. Arayüz (düğmeler, yazılar, paneller) Phaser ile
+perspektifli bir dolaba yerleştirilir; bölüm sonunda anne-baba eve gelip sonuca tepki
+verir. Ana ekran ailenin taşındığı sokaktır (ev, kamyonet, koliler, aile). Arayüz (düğmeler, yazılar, paneller) Phaser ile
 saydam tuvalde, 3D sahnenin üstünde çizilir.
 
 ## Varlık lisansları
 
-- 3D modeller: [Kenney](https://kenney.nl) Food Kit ve Furniture Pack — CC0 (kamu malı).
+- 3D modeller: [Kenney](https://kenney.nl) Food Kit, Furniture Pack, Mini Characters,
+  City Kit (Suburban) ve Car Kit — CC0 (kamu malı). Sokak çatılarının sıcak renkli dokusu
+  (`colormap-warm.png`) Kenney dokusundan türetildi.
   Lisans metinleri `public/assets/models/*/License.txt` içinde.
 
 ## Tasarım kuralları

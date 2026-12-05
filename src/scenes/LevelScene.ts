@@ -6,11 +6,13 @@ import { save } from '../services/save';
 import { feedback } from '../services/feedback';
 import { ads } from '../services/ads';
 import { ALL_LEVELS } from '../data/stages';
-import { ITEMS, itemTextureKey, type ItemId } from '../art/items';
+import { ITEMS, iconTextureKey, type ItemId } from '../art/items';
+import { ZoneBadge, ZONE_COLOR } from '../ui/ZoneBadge';
 import { SortingBoard, starsFor, COINS_PER_STAR, ZONE_ORDER, type Placement, type ZoneId } from '../mechanics/sorting/board';
 import { Stage3D } from '../three/stage';
 import { Kitchen, BOX, COUNTER } from '../three/kitchen';
 import { CELL, makeItem, preloadItems } from '../three/models';
+import { makeCharacter, preloadCharacters } from '../three/characters';
 import { IconButton, drawBackIcon } from '../ui/IconButton';
 import { PaperButton } from '../ui/PaperButton';
 import { ResultPanel } from '../ui/ResultPanel';
@@ -39,11 +41,16 @@ const LIFT = 110;
 /** Sürüklenen eşyanın gezdiği dikey düzlem: buzdolabının ve açık kapağın önü. */
 const DRAG_Z = 0.55;
 const TRAY_GAP = 0.05;
+/** Anne-babanın durduğu çizgi: buzdolabı ile tezgâh arası. */
+const PARENTS_Z = 0.45;
+/** Sonuç anında kameranın alçalma miktarı (m). */
+const RESULT_CAM_DROP = 0.36;
 /** Koli kameraya yakın: eşyalar orada biraz küçük durur ki buzdolabındakilerle aynı boyda algılansın. */
 const TRAY_SCALE = 0.78;
 
 /** Mutfak sahnesi bir kez kurulur, bölümler arasında yeniden kullanılır. */
 let kitchen: Kitchen | undefined;
+let kitchenScene: THREE.Scene | undefined;
 
 const CAMERA_POS = new THREE.Vector3(0, 2.55, 5.3);
 const CAMERA_LOOK = new THREE.Vector3(0, 0.95, 0);
@@ -62,6 +69,7 @@ export class LevelScene extends Phaser.Scene {
   private hand?: Phaser.GameObjects.Container;
   private handChain?: Phaser.Tweens.TweenChain;
   private finished = false;
+  private badges = new Map<ZoneId, ZoneBadge>();
   private dragging?: { item: ItemObj; from: Placement | null; target: Placement | null };
 
   constructor() {
@@ -103,32 +111,29 @@ export class LevelScene extends Phaser.Scene {
 
   private setupStage(): void {
     this.stage = Stage3D.get();
-    this.stage.attach(this.game.canvas, this.scale.width, this.scale.height);
+    if (!kitchen) {
+      kitchen = new Kitchen();
+      kitchenScene = new THREE.Scene();
+      kitchenScene.background = new THREE.Color(0xf3dcc4);
+      kitchenScene.add(kitchen.root);
+      if (import.meta.env.DEV) (window as unknown as { __kitchen: Kitchen }).__kitchen = kitchen;
+    }
+    this.stage.bind(this, kitchenScene!);
     this.stage.camera.position.copy(CAMERA_POS);
     this.stage.camera.lookAt(CAMERA_LOOK);
     this.stage.camera.updateMatrixWorld();
-    this.stage.scene.background = new THREE.Color(0xf3dcc4);
 
-    if (!kitchen) {
-      kitchen = new Kitchen();
-      this.stage.scene.add(kitchen.root);
-      if (import.meta.env.DEV) (window as unknown as { __kitchen: Kitchen }).__kitchen = kitchen;
-    }
     this.group = new THREE.Group();
-    this.stage.scene.add(this.group);
-
-    const onRender = () => this.stage.render();
-    this.events.on('postupdate', onRender);
+    kitchenScene!.add(this.group);
     this.events.once('shutdown', () => {
-      this.events.off('postupdate', onRender);
       kitchen?.showHighlight(null, 1);
-      this.stage.scene.remove(this.group);
-      this.stage.hide();
+      kitchenScene?.remove(this.group);
     });
   }
 
   private async loadLevel(capacity: Partial<Record<ZoneId, number>>, ids: ItemId[]): Promise<void> {
     await Promise.all([kitchen!.build(), preloadItems(ids)]);
+    void preloadCharacters(['mom', 'dad']);
     if (!this.sys.isActive()) return;
 
     this.board = new SortingBoard(capacity);
@@ -159,17 +164,20 @@ export class LevelScene extends Phaser.Scene {
     if (this.levelIndex === 0) this.time.delayedCall(700, () => this.showHand());
   }
 
-  /** Her açık bölgenin yanında küçük kart: içine ne gireceğini gösteren ikon. */
+  /** Her açık bölgenin yanında renkli rozet: içine ne gireceğini gösteren ikon + rafa bakan ok. */
   private drawTags(): void {
+    this.badges.clear();
+    let k = 0;
     for (const zone of ZONE_ORDER) {
       if (this.board.capacity(zone) === 0) continue;
       const p = this.stage.toScreen(kitchen!.tagAnchor(zone));
-      const size = 72;
-      const x = zone === 'drinks' ? p.x : Math.max(size / 2 + 8, p.x);
-      const g = this.add.graphics().setDepth(3);
-      g.fillStyle(COLOR.ink, 0.18).fillRoundedRect(x - size / 2, p.y - size / 2 + 5, size, size, 18);
-      g.fillStyle(COLOR.card, 1).fillRoundedRect(x - size / 2, p.y - size / 2, size, size, 18);
-      this.add.image(x, p.y, itemTextureKey(ZONE_ICON[zone])).setDisplaySize(size - 18, size - 18).setDepth(4);
+      const drinks = zone === 'drinks';
+      const r = drinks ? 52 : 60;
+      const x = drinks ? p.x : Math.max(r + 8, p.x - 14);
+      const badge = new ZoneBadge(this, x, drinks ? p.y - 10 : p.y, iconTextureKey(ZONE_ICON[zone]), ZONE_COLOR[zone], drinks ? 'down' : 'right', r);
+      badge.setDepth(4);
+      badge.popIn(250 + k++ * 70);
+      this.badges.set(zone, badge);
     }
   }
 
@@ -253,6 +261,7 @@ export class LevelScene extends Phaser.Scene {
     d.item.mesh.rotation.y = 0;
     d.target = this.findDrop(px, py - LIFT, d.item.width);
     kitchen!.showHighlight(d.target, d.item.width);
+    for (const [z, b] of this.badges) b.setFocus(z === d.target?.zone);
   }
 
   /** Bırakma noktasına (ekran) en yakın uygun yer; yoksa null. */
@@ -368,7 +377,13 @@ export class LevelScene extends Phaser.Scene {
   private finish(): void {
     if (this.finished) return;
     this.finished = true;
-    this.doneButton?.disableInteractive();
+    const btn = this.doneButton;
+    if (btn) {
+      btn.disableInteractive();
+      this.tweens.killTweensOf(btn);
+      this.tweens.add({ targets: btn, scale: 0, duration: 180, ease: 'Back.easeIn', onComplete: () => btn.destroy() });
+      this.doneButton = undefined;
+    }
 
     const wrong = this.items.filter((i) => i.placed && ITEMS[i.id].zone !== i.placed.zone);
     const right = this.items.filter((i) => !wrong.includes(i));
@@ -411,21 +426,75 @@ export class LevelScene extends Phaser.Scene {
     });
     this.coinText.setText(String(save.get().progress.coins));
 
-    this.time.delayedCall(wrongDelay + (wrong.length ? 700 : 300), () => {
+    // Anne-baba eve gelir, mutfağa yürür ve sonuca göre tepki verir; ardından kart açılır.
+    this.time.delayedCall(wrongDelay + (wrong.length ? 500 : 150), () => void this.parentsArrive(stars));
+    this.time.delayedCall(wrongDelay + (wrong.length ? 700 : 300) + 1500, () => {
       new ResultPanel(this, {
         stars,
         coins,
+        faces: false,
         onNext: () => this.next(),
         onRetry: () => goTo(this, 'Level'),
       });
     });
   }
 
+  private async parentsArrive(stars: 1 | 2 | 3): Promise<void> {
+    const [mom, dad] = await Promise.all([makeCharacter('mom'), makeCharacter('dad')]);
+    if (!this.sys.isActive()) return;
+    const cast = [
+      { c: mom, x: -0.4, delay: 0 },
+      { c: dad, x: 0.3, delay: 260 },
+    ];
+    const off = this.stage.onTick((dt) => cast.forEach(({ c }) => c.update(dt)));
+    this.events.once('shutdown', off);
+    // Kamera hafifçe alçalır: sonuç kartı açıldığında anne-babanın yüzü kartın üstünde kalsın.
+    // Raf rozetleri işini bitirdi, solarak çekilir.
+    const cam = { d: 0 };
+    this.tweens.add({
+      targets: cam,
+      d: RESULT_CAM_DROP,
+      duration: 1300,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        this.stage.camera.position.set(CAMERA_POS.x, CAMERA_POS.y - cam.d, CAMERA_POS.z);
+        this.stage.camera.lookAt(CAMERA_LOOK.x, CAMERA_LOOK.y - cam.d, CAMERA_LOOK.z);
+        this.stage.camera.updateMatrixWorld();
+      },
+    });
+    this.tweens.add({ targets: [...this.badges.values()], alpha: 0, duration: 300 });
+    for (const { c, x, delay } of cast) {
+      c.root.position.set(2.3, 0, PARENTS_Z);
+      c.root.rotation.y = -Math.PI / 2;
+      this.group.add(c.root);
+      c.play('walk');
+      this.tweens.add({
+        targets: c.root.position,
+        x,
+        delay,
+        duration: 1150,
+        ease: 'Sine.easeOut',
+        onComplete: () => {
+          this.tweens.add({ targets: c.root.rotation, y: 0, duration: 220 });
+          if (stars === 3) c.play('emote-yes');
+          else if (stars === 2) c.play('emote-yes', { once: true, then: 'idle', speed: 0.8 });
+          else c.play('emote-no');
+        },
+      });
+    }
+  }
+
   private markWrong(it: ItemObj): void {
-    const p = this.stage.toScreen(
-      it.mesh.position.clone().add(new THREE.Vector3((CELL * it.width) / 2 - 0.04, it.height, 0)),
-    );
-    const g = this.add.graphics().setDepth(50).setPosition(p.x, p.y);
+    const g = this.add.graphics().setDepth(50);
+    // İşaret eşyaya bağlı kalır (kamera sonuç anında hareket ediyor).
+    const anchor = new THREE.Vector3((CELL * it.width) / 2 - 0.04, it.height, 0);
+    const follow = () => {
+      const p = this.stage.toScreen(it.mesh.position.clone().add(anchor));
+      g.setPosition(p.x, p.y);
+    };
+    follow();
+    const off = this.stage.onTick(follow);
+    this.events.once('shutdown', off);
     g.fillStyle(COLOR.terracotta, 1).fillCircle(0, 0, 26);
     g.lineStyle(STROKE_THIN, COLOR.card, 1).strokeCircle(0, 0, 26);
     g.lineStyle(STROKE, COLOR.card, 1);
